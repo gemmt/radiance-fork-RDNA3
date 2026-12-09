@@ -1,0 +1,30 @@
+# /etc/systemd/system/radiance-qwen4.service
+# radiance gfx1100-port + Qwen4-35B-A3B IQ4R 生产服务
+# 参照 strata-rdna3.service 的本机惯例: 正式单元 / disabled 手动启 / User=gemmt
+[Unit]
+Description=Radiance gfx1100-port Qwen4-35B-A3B IQ4R (320K ctx, i8 KV, MTP=1, host memlock) production 8080
+Documentation=file:///home/gemmt/reports/radiance-bs4-kernel-bugfix-2026-12-08.md
+After=network-online.target
+Wants=network-online.target
+# 24G 显存独占：与 strata-rdna3 / comfyui044 互斥（三者都抢 8080 与显存）
+# 切换做法：先 stop 当前服务，再 start 目标服务。不要同时 start。
+# 回滚：stop 本服务后 systemctl start strata-rdna3
+
+[Service]
+Type=simple
+User=gemmt
+Group=gemmt
+WorkingDirectory=/home/gemmt/radiance
+ExecStart=/home/gemmt/radiance/run-qwen4.sh
+Restart=on-failure
+RestartSec=15
+KillSignal=SIGTERM
+SendSIGKILL=no
+TimeoutStopSec=60
+# KV 流式镜像需 3.64 GiB 可锁宿主内存；默认 8 MiB 会静默跳过锁定
+LimitMEMLOCK=infinity
+StandardOutput=append:/home/gemmt/radiance/logs/prod-8080.log
+StandardError=append:/home/gemmt/radiance/logs/prod-8080.log
+
+[Install]
+WantedBy=multi-user.target
