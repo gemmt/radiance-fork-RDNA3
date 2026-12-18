@@ -1,0 +1,19 @@
+# Qwen4-35B-A3B IQ4R-V4-DF2 (swift, 含 dflash+mtp 草稿) on ONE 24 GB RX 7900 XTX (gfx1100) — 8080
+# radiance v2.10.1 专用, 挂 df2 试投机解码. 生产口径沿用 qwen4-prod.yaml, 仅换模型路径 + ngram 目录.
+# 路径已脱敏: 以 ~ 代替用户主目录, 按自己环境替换.
+server: {host: 0.0.0.0, port: 8080, log: info}
+memory:
+  gpu-headroom-mib: 512          # 给显示合成器留显存尾巴
+  host-headroom-mib: 2048        # 给 OS + bench 脚本留内存
+models:
+  qwen4-35b-a3b-iq4r:
+    model: ~/models/swift-qwen4-35b-a3b-iq4r-v4-df2.rad
+    tp: 1                        # 单卡
+    kv-cache-dtype: i8           # i8 KV
+    max-num-seqs: 2
+    max-model-len: 327680        # 300K 上下文(Qwen4 上限)
+    num-speculative-tokens: 1    # 草稿 1 (df2 含 dflash+mtp)
+    prefix-cache-mib: 1024
+    ngram-placement: disk=/var/lib/radiance/ngram290
+    kv-host-tokens: 344064
+    kv-resident: 65536           # 扫过 8192..131072, 65536 是拐点
